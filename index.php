@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Sends a request composed by the user from the browser, with the user's cookies
+ * Sends a request composed by the user from the browser, with the user's cookies or with a web service token
  *
  * Available to anyone, including users who are not logged in, but only when developer debugging is on.
  *
@@ -24,9 +24,17 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use tool_mockrequest\local\webservice_setup;
+
 require(__DIR__ . '/../../../config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
 
-$PAGE->set_url(new moodle_url('/admin/tool/mockrequest/index.php'));
+$tabs = ['session', 'mobile', 'webservice'];
+$tab = optional_param('tab', 'session', PARAM_ALPHA);
+if (!in_array($tab, $tabs)) {
+    $tab = 'session';
+}
+
+$PAGE->set_url(new moodle_url('/admin/tool/mockrequest/index.php', ['tab' => $tab]));
 $PAGE->set_context(context_system::instance());
 $PAGE->set_pagelayout('report');
 $PAGE->set_secondary_navigation(false);
@@ -35,11 +43,40 @@ if (empty($CFG->debugdeveloper)) {
     throw new moodle_exception('debuggingrequired', 'tool_mockrequest');
 }
 
+if ($tab === 'webservice' && ($action = optional_param('action', '', PARAM_ALPHA))) {
+    require_sesskey();
+    try {
+        webservice_setup::perform($action);
+    } catch (moodle_exception $e) {
+        redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+    redirect($PAGE->url);
+}
+
 $title = get_string('pluginname', 'tool_mockrequest');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
-$PAGE->requires->js_call_amd('tool_mockrequest/form', 'init', [(int)$USER->id]);
+
+$tabobjects = array_map(
+    fn(string $name) => new tabobject(
+        $name,
+        new moodle_url($PAGE->url, ['tab' => $name]),
+        get_string('tab' . $name, 'tool_mockrequest')
+    ),
+    $tabs
+);
+
+if ($tab === 'session') {
+    $PAGE->requires->js_call_amd('tool_mockrequest/session', 'init', [(int)$USER->id]);
+    $content = $OUTPUT->render_from_template('tool_mockrequest/session', []);
+} else if ($tab === 'mobile') {
+    $content = $OUTPUT->notification(get_string('mobilecominglater', 'tool_mockrequest'), 'info', false);
+} else {
+    $PAGE->requires->js_call_amd('tool_mockrequest/webservice', 'init', [(int)$USER->id]);
+    $content = $OUTPUT->render(new \tool_mockrequest\output\webservice());
+}
 
 echo $OUTPUT->header();
-echo $OUTPUT->render_from_template('tool_mockrequest/form', []);
+echo $OUTPUT->tabtree($tabobjects, $tab);
+echo $content;
 echo $OUTPUT->footer();

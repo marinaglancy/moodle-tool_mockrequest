@@ -2,3 +2,24 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+#page-admin-tool-mockrequest-index .tool_mockrequest_checkicon {
+    width: 2rem;
+}
+
+#page-admin-tool-mockrequest-index [data-region="tokenuser"] .form-autocomplete-selection {
+    display: inline-block;
+    width: auto !important; /* stylelint-disable-line declaration-no-important */
+    min-height: 0;
+    margin: 0;
+    vertical-align: middle;
+}
+
+#page-admin-tool-mockrequest-index [data-region="tokenuser"] .form-autocomplete-input {
+    vertical-align: middle;
+}
+
+#page-admin-tool-mockrequest-index [data-region="tokenuser"]
+.form-autocomplete-selection:has([role="option"]) + .form-autocomplete-input {
+    display: none !important; /* stylelint-disable-line declaration-no-important */
+}

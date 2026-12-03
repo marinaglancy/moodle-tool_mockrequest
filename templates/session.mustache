@@ -15,11 +15,10 @@
     along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
-    @template tool_mockrequest/form
+    @template tool_mockrequest/session
 
-    Form to compose a request, submitted by JavaScript only, and the area for the response.
-
-    The placeholder rows are added by JavaScript.
+    Form to compose a request that is sent with the user's cookies, submitted by JavaScript only, and the area for
+    the response.
 
     Example context (json):
     {
@@ -61,37 +60,11 @@
             <button type="submit" class="btn btn-primary">{{#str}}send, tool_mockrequest{{/str}}</button>
             <a href="#" role="button" class="ms-3 small" data-action="resetform">{{#str}}resetform, tool_mockrequest{{/str}}</a>
         </div>
-        <div class="col-lg-4 mt-3 mt-lg-0" role="group" aria-labelledby="tool_mockrequest_placeholders_label">
-            <div id="tool_mockrequest_placeholders_label" class="form-label">{{#str}}placeholders, tool_mockrequest{{/str}}</div>
-            <div class="form-text mt-0 mb-2">{{#str}}placeholdershint, tool_mockrequest{{/str}}</div>
-            <div data-region="placeholders"></div>
-            <template data-region="placeholdertemplate">
-                <div class="input-group mb-2" data-region="placeholder">
-                    <input type="text" class="form-control font-monospace" data-field="name" placeholder="&lt;NAME&gt;"
-                        aria-label="{{#str}}placeholdername, tool_mockrequest{{/str}}">
-                    <input type="text" class="form-control font-monospace" data-field="value"
-                        aria-label="{{#str}}placeholdervalue, tool_mockrequest{{/str}}">
-                    <button type="button" class="btn btn-outline-secondary" data-action="removeplaceholder"
-                        title="{{#str}}removeplaceholder, tool_mockrequest{{/str}}">
-                        {{#pix}}i/trash, core, {{#str}}removeplaceholder, tool_mockrequest{{/str}}{{/pix}}
-                    </button>
-                </div>
-            </template>
-            <button type="button" class="btn btn-secondary btn-sm" data-action="addplaceholder">
-                {{#str}}addplaceholder, tool_mockrequest{{/str}}
-            </button>
-            <div class="form-text mt-2 d-none" data-region="missingplaceholders" aria-live="polite">
-                <span data-region="missingtext"></span> <a href="#" role="button" data-action="addmissing">{{#str}}add{{/str}}</a>
-            </div>
+        <div class="col-lg-4 mt-3 mt-lg-0">
+            {{< tool_mockrequest/placeholders}}
+                {{$hint}}{{#str}}placeholdershint, tool_mockrequest{{/str}}{{/hint}}
+            {{/tool_mockrequest/placeholders}}
         </div>
     </div>
 </form>
-<div class="d-none" data-region="tool_mockrequest_result" aria-live="polite">
-    <details class="mb-2">
-        <summary><h3 class="h5 d-inline-block">{{#str}}request, tool_mockrequest{{/str}}</h3></summary>
-        <pre class="border rounded p-2" data-region="request"></pre>
-    </details>
-    <h3 class="h5">{{#str}}response, tool_mockrequest{{/str}}</h3>
-    <pre class="border rounded p-2" data-region="status"></pre>
-    <pre class="border rounded p-2" data-region="output"></pre>
-</div>
+{{> tool_mockrequest/result}}

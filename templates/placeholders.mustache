@@ -1,0 +1,51 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_mockrequest/placeholders
+
+    Placeholders of a request form, the rows are added by JavaScript.
+
+    Blocks:
+    * hint - where the placeholders are replaced
+
+    Example context (json):
+    {
+    }
+}}
+<div role="group" aria-labelledby="tool_mockrequest_placeholders_label">
+    <div id="tool_mockrequest_placeholders_label" class="form-label">{{#str}}placeholders, tool_mockrequest{{/str}}</div>
+    <div class="form-text mt-0 mb-2">{{$hint}}{{/hint}}</div>
+    <div data-region="placeholders"></div>
+    <template data-region="placeholdertemplate">
+        <div class="input-group mb-2" data-region="placeholder">
+            <input type="text" class="form-control font-monospace" data-field="name" placeholder="&lt;NAME&gt;"
+                aria-label="{{#str}}placeholdername, tool_mockrequest{{/str}}">
+            <input type="text" class="form-control font-monospace" data-field="value"
+                aria-label="{{#str}}placeholdervalue, tool_mockrequest{{/str}}">
+            <button type="button" class="btn btn-outline-secondary" data-action="removeplaceholder"
+                title="{{#str}}removeplaceholder, tool_mockrequest{{/str}}">
+                {{#pix}}i/trash, core, {{#str}}removeplaceholder, tool_mockrequest{{/str}}{{/pix}}
+            </button>
+        </div>
+    </template>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="addplaceholder">
+        {{#str}}addplaceholder, tool_mockrequest{{/str}}
+    </button>
+    <div class="form-text mt-2 d-none" data-region="missingplaceholders" aria-live="polite">
+        <span data-region="missingtext"></span> <a href="#" role="button" data-action="addmissing">{{#str}}add{{/str}}</a>
+    </div>
+</div>
