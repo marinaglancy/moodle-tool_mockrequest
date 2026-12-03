@@ -1,0 +1,171 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_mockrequest/wsform
+
+    Base of the tabs that call a function over REST with a token: the setup checks and the form to call a function,
+    submitted by JavaScript only.
+
+    The setup actions are submitted with the separate form "tool_mockrequest_setupform", only site administrators can
+    use them.
+
+    Blocks:
+    * intro - what the tab does
+    * forms - more forms, outside the main form
+    * token - how to get a token, under the setup checks
+
+    Example context (json):
+    {
+        "checks": [
+            {"ok": true, "problem": false, "warning": false, "message": "Web services are enabled", "action": null},
+            {"ok": false, "problem": true, "warning": false, "message": "The REST protocol is disabled",
+                "action": "enablerest", "actionlabel": "Enable"}
+        ],
+        "allset": false,
+        "problems": "1 problem",
+        "warnings": null,
+        "isadmin": true,
+        "actionurl": "https://example.com/admin/tool/mockrequest/index.php?tab=webservice",
+        "sesskey": "abc",
+        "functions": [{"name": "core_webservice_get_site_info"}],
+        "functionurl": "https://example.com/admin/tool/mockrequest/function.php"
+    }
+}}
+<p>{{$intro}}{{/intro}}</p>
+<form id="tool_mockrequest_setupform" method="post" action="{{actionurl}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+</form>
+{{$forms}}{{/forms}}
+<form id="tool_mockrequest_form" class="mb-4" novalidate>
+    <div class="row">
+        <div class="col-lg-8">
+            <details class="mb-2"{{^allset}} open{{/allset}}>
+                <summary>
+                    <h3 class="h5 d-inline-block mb-2">{{#str}}setup, tool_mockrequest{{/str}}</h3>
+                    <span class="ms-2">
+                        {{#allset}}
+                            <span class="text-success">{{#pix}}i/valid, core{{/pix}}</span>{{#str}}setupallset, tool_mockrequest{{/str}}
+                        {{/allset}}
+                        {{#problems}}
+                            <span class="text-danger">{{#pix}}i/invalid, core{{/pix}}{{.}}</span>{{#warnings}},{{/warnings}}
+                        {{/problems}}
+                        {{#warnings}}
+                            <span class="text-warning">{{#pix}}i/warning, core{{/pix}}</span>{{.}}
+                        {{/warnings}}
+                    </span>
+                </summary>
+                <table class="table table-sm align-middle mb-2">
+                    <tbody>
+                        {{#checks}}
+                            <tr>
+                                <td class="tool_mockrequest_checkicon">
+                                    {{#ok}}<span class="text-success">{{#pix}}i/valid, core, {{#str}}ok{{/str}}{{/pix}}</span>{{/ok}}
+                                    {{#problem}}<span class="text-danger">{{#pix}}i/invalid, core, {{#str}}error{{/str}}{{/pix}}</span>{{/problem}}
+                                    {{#warning}}<span class="text-warning">{{#pix}}i/warning, core, {{#str}}warning{{/str}}{{/pix}}</span>{{/warning}}
+                                </td>
+                                <td>{{{message}}}</td>
+                                <td class="text-end">
+                                    {{#action}}
+                                        {{#isadmin}}
+                                            <button type="submit" form="tool_mockrequest_setupform" name="action" value="{{action}}"
+                                                class="btn btn-secondary btn-sm text-nowrap">{{actionlabel}}</button>
+                                        {{/isadmin}}
+                                        {{^isadmin}}
+                                            <span class="text-body-secondary small text-nowrap">{{#str}}askadmin, tool_mockrequest{{/str}}</span>
+                                        {{/isadmin}}
+                                    {{/action}}
+                                </td>
+                            </tr>
+                        {{/checks}}
+                    </tbody>
+                </table>
+            </details>
+            {{$token}}{{/token}}
+            <div data-region="tokenmessage" aria-live="polite"></div>
+            <template data-region="tokenmessagetemplate">
+                <div class="alert alert-dismissible fade show mt-2 mb-0 py-2" role="alert">
+                    <span data-region="tokenmessagetext"></span>
+                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="{{#str}}closebuttontitle{{/str}}"></button>
+                </div>
+            </template>
+            <h3 class="h5 mt-4">{{#str}}callfunction, tool_mockrequest{{/str}}</h3>
+            <div class="mb-3">
+                <label for="tool_mockrequest_function" class="form-label">{{#str}}function, tool_mockrequest{{/str}}</label>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="text" class="form-control font-monospace flex-grow-1" id="tool_mockrequest_function" name="function"
+                        value="core_user_get_users_by_field" list="tool_mockrequest_functions" autocomplete="off" spellcheck="false">
+                    <a href="{{functionurl}}" data-baseurl="{{functionurl}}" target="_blank" class="text-nowrap small"
+                        data-region="functiondoc">
+                        {{#str}}documentation, tool_mockrequest{{/str}}
+                    </a>
+                </div>
+                <datalist id="tool_mockrequest_functions">
+                    {{#functions}}<option value="{{name}}">{{/functions}}
+                </datalist>
+            </div>
+            <div class="mb-3" data-region="body">
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                    <label for="tool_mockrequest_params" class="mb-0">{{#str}}parameters, tool_mockrequest{{/str}}</label>
+                    <div role="radiogroup" aria-label="{{#str}}parametersformat, tool_mockrequest{{/str}}">
+                        <div class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="radio" name="format" id="tool_mockrequest_format_json5" value="json5" checked>
+                            <label class="form-check-label" for="tool_mockrequest_format_json5">JSON5</label>
+                        </div>
+                        <div class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="radio" name="format" id="tool_mockrequest_format_plain" value="plain">
+                            <label class="form-check-label" for="tool_mockrequest_format_plain">name=value</label>
+                        </div>
+                    </div>
+                </div>
+                <textarea class="form-control font-monospace" id="tool_mockrequest_params" name="params" rows="6"
+                    spellcheck="false" aria-describedby="tool_mockrequest_params_note tool_mockrequest_params_hint">{
+  wstoken: '&lt;TOKEN&gt;',
+  field: 'id',
+  values: [&lt;USERID&gt;],
+}</textarea>
+                <div id="tool_mockrequest_params_note" class="small text-danger text-truncate invisible" data-region="bodynote">
+                    {{#str}}invalidjson, tool_mockrequest{{/str}} <span data-region="bodyerror"></span>
+                </div>
+                <div id="tool_mockrequest_params_hint" class="form-text mt-0">
+                    <span data-region="bodyhint" data-format="json5">{{#str}}paramshintjson5, tool_mockrequest{{/str}}</span>
+                    <span data-region="bodyhint" data-format="plain" class="d-none">{{#str}}paramshintplain, tool_mockrequest{{/str}}</span>
+                    <a href="#" role="button" data-action="importcurl">{{#str}}importcurl, tool_mockrequest{{/str}}</a>
+                </div>
+            </div>
+            <div class="alert alert-danger d-none" role="alert" data-region="error"></div>
+            <button type="submit" class="btn btn-primary">{{#str}}send, tool_mockrequest{{/str}}</button>
+            <a href="#" role="button" class="ms-3 small" data-action="resetform">{{#str}}resetform, tool_mockrequest{{/str}}</a>
+        </div>
+        <div class="col-lg-4 mt-3 mt-lg-0">
+            {{< tool_mockrequest/placeholders}}
+                {{$hint}}{{#str}}placeholdershintwebservice, tool_mockrequest{{/str}}{{/hint}}
+            {{/tool_mockrequest/placeholders}}
+        </div>
+    </div>
+</form>
+{{< tool_mockrequest/result}}
+    {{$requestactions}}
+        <div class="mb-3 small">
+            <a href="#" role="button" data-action="copytoclipboard" data-clipboard-target="#tool_mockrequest_request">
+                {{#str}}copywithplaceholders, tool_mockrequest{{/str}}</a>
+            <span class="mx-1">|</span>
+            <a href="#" role="button" data-action="copytoclipboard" data-clipboard-target="#tool_mockrequest_requestvalues">
+                {{#str}}copywithvalues, tool_mockrequest{{/str}}</a>
+        </div>
+        <pre class="d-none" id="tool_mockrequest_requestvalues" data-region="requestvalues"></pre>
+    {{/requestactions}}
+{{/tool_mockrequest/result}}

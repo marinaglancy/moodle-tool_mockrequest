@@ -16,9 +16,7 @@
 
 namespace tool_mockrequest\output;
 
-use core\output\renderable;
 use core\output\renderer_base;
-use core\output\templatable;
 use moodle_url;
 use tool_mockrequest\local\webservice_setup;
 
@@ -29,7 +27,23 @@ use tool_mockrequest\local\webservice_setup;
  * @copyright  Marina Glancy
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class webservice implements renderable, templatable {
+class webservice extends wsform {
+    #[\Override]
+    protected function get_tab(): string {
+        return 'webservice';
+    }
+
+    #[\Override]
+    protected function get_checks(): array {
+        return webservice_setup::get_checks();
+    }
+
+    #[\Override]
+    protected function get_functions(): array {
+        global $DB;
+        return $DB->get_fieldset_sql('SELECT name FROM {external_functions} ORDER BY name');
+    }
+
     /**
      * Explains to a user who is not a site administrator how to get a token.
      *
@@ -47,36 +61,11 @@ class webservice implements renderable, templatable {
 
     #[\Override]
     public function export_for_template(renderer_base $output): array {
-        global $DB;
-        $checks = array_map(fn(array $check) => [
-            'ok' => $check['status'] === webservice_setup::STATUS_OK,
-            'problem' => $check['status'] === webservice_setup::STATUS_PROBLEM,
-            'warning' => $check['status'] === webservice_setup::STATUS_WARNING,
-        ] + $check, webservice_setup::get_checks());
-        $problems = count(array_filter($checks, fn(array $check) => $check['problem']));
-        $warnings = count(array_filter($checks, fn(array $check) => $check['warning']));
-
-        return [
-            'checks' => $checks,
-            'allset' => !$problems && !$warnings,
-            'problems' => $problems
-                ? get_string($problems > 1 ? 'setupproblems' : 'setupproblem', 'tool_mockrequest', $problems)
-                : null,
-            'warnings' => $warnings
-                ? get_string($warnings > 1 ? 'setupwarnings' : 'setupwarning', 'tool_mockrequest', $warnings)
-                : null,
-            'isadmin' => is_siteadmin(),
-            'actionurl' => (new moodle_url('/admin/tool/mockrequest/index.php', ['tab' => 'webservice']))->out(false),
-            'sesskey' => sesskey(),
+        return parent::export_for_template($output) + [
             'serviceready' => webservice_setup::is_service_ready(),
             'createtokenurl' => (new moodle_url('/admin/tool/mockrequest/createtoken.php'))->out(false),
             'managetokensurl' => (new moodle_url('/admin/webservice/tokens.php'))->out(false),
             'tokenhelp' => $this->get_token_help(),
-            'functions' => array_map(
-                fn(string $name) => ['name' => $name],
-                $DB->get_fieldset_sql('SELECT name FROM {external_functions} ORDER BY name')
-            ),
-            'functionurl' => (new moodle_url('/admin/tool/mockrequest/function.php'))->out(false),
         ];
     }
 }

@@ -16,6 +16,7 @@
 
 namespace tool_mockrequest\local;
 
+use core_admin\setting\setting\enablemobileservice;
 use core_external\util;
 use moodle_exception;
 use stdClass;
@@ -97,46 +98,79 @@ class webservice_setup {
     }
 
     /**
-     * Returns the result of each check.
+     * Returns the result of a check.
      *
-     * @return array list of ['status' => STATUS_*, 'message' => HTML, 'action' => action that fixes it or null,
+     * @param bool $ok
+     * @param string $message HTML
+     * @param string $action action that fixes it
+     * @param string $actionlabel string identifier of the label of the action
+     * @param string $failstatus status when the check fails
+     * @return array ['status' => STATUS_*, 'message' => HTML, 'action' => action that fixes it or null,
      *     'actionlabel' => label of the action or null]
      */
-    public static function get_checks(): array {
-        global $CFG, $DB;
-        $check = fn(bool $ok, string $message, string $action, string $actionlabel, string $failstatus = self::STATUS_PROBLEM) => [
+    protected static function check(
+        bool $ok,
+        string $message,
+        string $action,
+        string $actionlabel,
+        string $failstatus = self::STATUS_PROBLEM
+    ): array {
+        return [
             'status' => $ok ? self::STATUS_OK : $failstatus,
             'message' => $message,
             'action' => $ok ? null : $action,
             'actionlabel' => $ok ? null : get_string($actionlabel, 'tool_mockrequest'),
         ];
+    }
+
+    /**
+     * Whether the REST protocol is enabled.
+     *
+     * @return bool
+     */
+    protected static function is_rest_enabled(): bool {
+        return array_key_exists('rest', \core\plugininfo\webservice::get_enabled_plugins());
+    }
+
+    /**
+     * Returns the result of each check of the Web service tab.
+     *
+     * @return array list of results of check()
+     */
+    public static function get_checks(): array {
+        global $CFG, $DB;
         $str = fn(string $identifier, $a = null) => get_string($identifier, 'tool_mockrequest', $a);
         $checks = [];
 
         $enabled = !empty($CFG->enablewebservices);
-        $checks[] = $check($enabled, $str($enabled ? 'checkwsenabled' : 'checkwsdisabled'), 'enablewebservices', 'actionenable');
+        $checks[] = self::check(
+            $enabled,
+            $str($enabled ? 'checkwsenabled' : 'checkwsdisabled'),
+            'enablewebservices',
+            'actionenable'
+        );
 
-        $enabled = array_key_exists('rest', \core\plugininfo\webservice::get_enabled_plugins());
-        $checks[] = $check($enabled, $str($enabled ? 'checkrestenabled' : 'checkrestdisabled'), 'enablerest', 'actionenable');
+        $enabled = self::is_rest_enabled();
+        $checks[] = self::check($enabled, $str($enabled ? 'checkrestenabled' : 'checkrestdisabled'), 'enablerest', 'actionenable');
 
         $service = self::get_service();
         $name = s(get_string('pluginname', 'tool_mockrequest'));
         if (!$service) {
-            $checks[] = $check(false, $str('checkservicemissing', $name), 'updateservice', 'actioncreateservice');
+            $checks[] = self::check(false, $str('checkservicemissing', $name), 'updateservice', 'actioncreateservice');
         } else if (!$service->enabled || $service->restrictedusers) {
-            $checks[] = $check(false, $str('checkservicedisabled', s($service->name)), 'updateservice', 'actionupdateservice');
+            $checks[] = self::check(false, $str('checkservicedisabled', s($service->name)), 'updateservice', 'actionupdateservice');
         } else {
             $missing = count(self::get_missing_functions($service->id));
             $message = $missing
                 ? $str('checkservicefunctions', (object)['name' => s($service->name), 'count' => $missing])
                 : $str('checkserviceok', s($service->name));
-            $checks[] = $check(!$missing, $message, 'updateservice', 'actionupdateservice');
+            $checks[] = self::check(!$missing, $message, 'updateservice', 'actionupdateservice');
         }
 
         $role = $DB->get_record('role', ['id' => $CFG->defaultuserroleid]);
         $rolename = $role ? role_get_name($role, \context_system::instance(), ROLENAME_ORIGINAL) : '';
         $allowed = self::is_rest_allowed();
-        $checks[] = $check(
+        $checks[] = self::check(
             $allowed,
             $str($allowed ? 'checkrestuseok' : 'checkrestusemissing', s($rolename)),
             'allowrest',
@@ -145,6 +179,46 @@ class webservice_setup {
         );
 
         return $checks;
+    }
+
+    /**
+     * Returns the result of each check of the MobileApp WS tab.
+     *
+     * Web services for mobile devices are enabled when the core setting says so, and also the REST protocol is enabled.
+     *
+     * @return array list of results of check()
+     */
+    public static function get_mobile_checks(): array {
+        $enabled = (bool)self::get_mobile_setting()->get_setting() && self::is_rest_enabled();
+        $message = get_string($enabled ? 'checkmobileenabled' : 'checkmobiledisabled', 'tool_mockrequest');
+        return [self::check($enabled, $message, 'enablemobile', 'actionenable')];
+    }
+
+    /**
+     * Returns the core setting that enables web services for mobile devices.
+     *
+     * @return enablemobileservice
+     */
+    protected static function get_mobile_setting(): enablemobileservice {
+        return new enablemobileservice('enablemobilewebservice', '', '', 0);
+    }
+
+    /**
+     * Returns the names of the functions in the mobile app service.
+     *
+     * @return string[]
+     */
+    public static function get_mobile_functions(): array {
+        global $DB;
+        return $DB->get_fieldset_sql(
+            "SELECT f.name
+               FROM {external_functions} f
+               JOIN {external_services_functions} sf ON sf.functionname = f.name
+               JOIN {external_services} s ON s.id = sf.externalserviceid
+              WHERE s.shortname = :shortname
+           ORDER BY f.name",
+            ['shortname' => MOODLE_OFFICIAL_MOBILE_SERVICE]
+        );
     }
 
     /**
@@ -179,6 +253,10 @@ class webservice_setup {
                 return;
             case 'allowrest':
                 assign_capability(self::RESTCAPABILITY, CAP_ALLOW, $CFG->defaultuserroleid, \context_system::instance()->id, true);
+                return;
+            case 'enablemobile':
+                // Does what saving the core setting does: also enables web services, REST and the capability.
+                self::get_mobile_setting()->write_setting('1');
                 return;
         }
         throw new \coding_exception('Unknown action ' . $action);

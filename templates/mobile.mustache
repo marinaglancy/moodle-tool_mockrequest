@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_mockrequest/mobile
+
+    The MobileApp WS tab: the setup checks, the token request with username and password, and the form to call a
+    function of the mobile app service over REST.
+
+    The token is requested from login/token.php by JavaScript, the way the mobile app does it. Without JavaScript, the
+    form "tool_mockrequest_tokenform" shows the response of login/token.php.
+
+    Example context (json):
+    {
+        "checks": [
+            {"ok": false, "problem": true, "warning": false, "message": "Web services for mobile devices are not enabled",
+                "action": "enablemobile", "actionlabel": "Enable"}
+        ],
+        "allset": false,
+        "problems": "1 problem",
+        "warnings": null,
+        "isadmin": true,
+        "actionurl": "https://example.com/admin/tool/mockrequest/index.php?tab=mobile",
+        "sesskey": "abc",
+        "tokenurl": "https://example.com/login/token.php",
+        "service": "moodle_mobile_app",
+        "functions": [{"name": "core_webservice_get_site_info"}],
+        "functionurl": "https://example.com/admin/tool/mockrequest/function.php"
+    }
+}}
+{{< tool_mockrequest/wsform}}
+    {{$intro}}{{#str}}mobileintro, tool_mockrequest{{/str}}{{/intro}}
+    {{$forms}}
+        <form id="tool_mockrequest_tokenform" method="post" action="{{tokenurl}}">
+            <input type="hidden" name="service" value="{{service}}">
+        </form>
+    {{/forms}}
+    {{$token}}
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <label class="mb-0" for="tool_mockrequest_username">{{#str}}gettokenas, tool_mockrequest{{/str}}</label>
+            <input type="text" class="form-control form-control-sm w-auto" id="tool_mockrequest_username" name="username"
+                form="tool_mockrequest_tokenform" placeholder="{{#str}}username{{/str}}" autocomplete="username"
+                autocapitalize="none" spellcheck="false" required>
+            <input type="password" class="form-control form-control-sm w-auto" name="password"
+                form="tool_mockrequest_tokenform" placeholder="{{#str}}password{{/str}}"
+                aria-label="{{#str}}password{{/str}}" autocomplete="current-password" required>
+            <button type="submit" class="btn btn-secondary btn-sm" form="tool_mockrequest_tokenform">
+                {{#str}}gettoken, tool_mockrequest{{/str}}</button>
+        </div>
+    {{/token}}
+{{/tool_mockrequest/wsform}}

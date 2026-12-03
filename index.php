@@ -43,7 +43,7 @@ if (empty($CFG->debugdeveloper)) {
     throw new moodle_exception('debuggingrequired', 'tool_mockrequest');
 }
 
-if ($tab === 'webservice' && ($action = optional_param('action', '', PARAM_ALPHA))) {
+if (in_array($tab, ['mobile', 'webservice']) && ($action = optional_param('action', '', PARAM_ALPHA))) {
     require_sesskey();
     try {
         webservice_setup::perform($action);
@@ -70,7 +70,8 @@ if ($tab === 'session') {
     $PAGE->requires->js_call_amd('tool_mockrequest/session', 'init', [(int)$USER->id]);
     $content = $OUTPUT->render_from_template('tool_mockrequest/session', []);
 } else if ($tab === 'mobile') {
-    $content = $OUTPUT->notification(get_string('mobilecominglater', 'tool_mockrequest'), 'info', false);
+    $PAGE->requires->js_call_amd('tool_mockrequest/mobile', 'init', [(int)$USER->id]);
+    $content = $OUTPUT->render(new \tool_mockrequest\output\mobile());
 } else {
     $PAGE->requires->js_call_amd('tool_mockrequest/webservice', 'init', [(int)$USER->id]);
     $content = $OUTPUT->render(new \tool_mockrequest\output\webservice());

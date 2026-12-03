@@ -26,6 +26,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'tool_mockrequest';
 $plugin->release   = '1.0';
-$plugin->version   = 2026112100;
+$plugin->version   = 2026120300;
 $plugin->requires  = 2025041400;
 $plugin->maturity  = MATURITY_STABLE;
